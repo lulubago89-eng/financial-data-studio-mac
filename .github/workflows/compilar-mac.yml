@@ -1,0 +1,50 @@
+name: Compilar Financial Data Studio para Mac
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compilar:
+    name: Mac ${{ matrix.nombre }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arquitectura: arm64
+            nombre: AppleSilicon
+          - runner: macos-15-intel
+            arquitectura: x64
+            nombre: Intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v6
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arquitectura }}
+      - name: Confirmar arquitectura y Tk
+        shell: bash
+        run: |
+          python -c "import tkinter,platform; print('Python:',platform.machine(),'Tk:',tkinter.TkVersion); assert platform.machine() == '${{ matrix.arquitectura == 'x64' && 'x86_64' || 'arm64' }}'"
+      - name: Compilar y empaquetar la app
+        shell: bash
+        run: bash COMPILAR_MAC.command
+      - name: Probar el ejecutable empaquetado
+        shell: bash
+        run: |
+          export APP=".build-mac-$(python -c 'import platform; print(platform.machine())')/dist/FinancialDataStudio.app"
+          "$APP/Contents/MacOS/FinancialDataStudio" --self-test
+          /usr/bin/codesign --verify --deep --strict "$APP"
+          /usr/bin/unzip -tq "FinancialDataStudio_Alumnos_Mac_${{ matrix.nombre }}.zip"
+      - name: Publicar archivo descargable del proceso
+        uses: actions/upload-artifact@v4
+        with:
+          name: FinancialDataStudio_Mac_${{ matrix.nombre }}
+          path: FinancialDataStudio_Alumnos_Mac_${{ matrix.nombre }}.zip
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
