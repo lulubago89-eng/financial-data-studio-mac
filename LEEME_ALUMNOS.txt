@@ -1,10 +1,10 @@
-FINANCIAL DATA STUDIO 0.3.3 | WINDOWS
+FINANCIAL DATA STUDIO 0.3.4 | WINDOWS
 
 1. Descomprime TODO el ZIP y conserva la carpeta _internal junto al ejecutable. No muevas el EXE por separado.
 2. Abre FinancialDataStudio.exe.
 3. Selecciona mercado, ticker, moneda reportada y año inicial.
 4. Para Estados Unidos, introduce tu correo de contacto (la SEC solicita identificación del cliente HTTP; no es una contraseña ni requiere registro).
-5. Pulsa Generar / actualizar Excel y selecciona la carpeta y confirma el nombre del Excel. El programa comprueba que pueda escribir en esa carpeta antes de hacer la descarga.
+5. Pulsa Generar / actualizar Excel y escribe o pega la ruta de destino en la pantalla principal. El archivo se genera automáticamente allí. No hay ventanas de guardado. Si existe una base, se crea una copia nueva salvo que marques la opción de actualizar. El programa comprueba que pueda escribir en esa carpeta antes de descargar.
 6. Revisa Datos_Homologados, Controles y Validaciones en Excel.
 
 PARA EL SIGUIENTE TRIMESTRE
