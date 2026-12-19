@@ -1,28 +1,22 @@
-# Prueba de cobertura de Financial Data Studio | 18-dic-2026
+# Financial Data Studio 0.3 — comprobaciones
+Pruebas locales con datos sintéticos y magnitudes del estado de resultados 10-K 2026 de Disney, consultado en https://www.sec.gov/Archives/edgar/data/1744489/000174448926000066/dis-20261003.htm.
+- Identidades contables, protección del histórico, trimestres derivados, Excel reabierto: correctos.
+- Lectura iXBRL de costos de servicios y productos en contextos explícitos y suma 63,430 millones USD: correcta en fixture sintético. Se rechazan pares incompletos y entidades distintas.
+- ReceivablesNetCurrent y AdjustmentsForDepreciationAndAmortisationExpense: reconocidos en fixtures sintéticos.
+- Se deriva utilidad bruta y pasivos residuales, con trazabilidad y advertencias.
+- Self-test de Tcl, SSL y exportación XLSX en Linux: correcto.
+Pendiente: descargar reportes SEC/BMV en vivo (el entorno bloquea el acceso directo); compilar y ejecutar binarios de Windows y macOS. No se certifica cobertura universal de compañías.
 
-Se consultaron reportes oficiales SEC EDGAR y BMV para fechas de cierre de 2026. Se comprobó que cada fila **reportada** del conjunto homologado coincide exactamente con una fila fuente (concepto, fechas, unidad, etiqueta, valor, origen), y se revisó la ecuación de balance cuando se encontraron los tres conceptos consolidados. No es auditoría contra los PDF oficiales independientes. La cobertura 8/8 significa que cada una de las ocho partidas de la prueba (ingresos, EBIT, utilidad de accionistas, activos, pasivos, capital de accionistas, CFO y CAPEX de PP&E) tiene al menos una observación durante 2026; no demuestra que todas estén disponibles en todos los trimestres. Las fechas de cierre son fiscales. El motor incorporó después dos etiquetas adicionales separadas (pasivo más capital reportado y CAPEX de activos productivos) sin cambiar ni sustituir los ocho conceptos examinados.
+0.3.1: se cambia Windows a --onedir para evitar la extracción temporal que produjo el error de permisos. Windows debe probarse en la computadora destino; no se ejecutó el binario aquí.
 
-| Mercado | Ticker | Moneda | Registros | Campos (de 8) | Faltantes | Último cierre | Trazabilidad |
-|---|---|---|---:|---:|---|---|---|
-| US | AAPL | USD | 100 | 8 | Ninguno | 2026-09-26 | OK |
-| US | AMZN | USD | 95 | 6 | Pasivos, CAPEX_PP&E | 2026-09-30 | OK |
-| US | COST | USD | 83 | 8 | Ninguno | 2026-11-22 | OK |
-| US | GOOGL | USD | 79 | 8 | Ninguno | 2026-09-30 | OK |
-| US | KO | USD | 92 | 7 | Pasivos | 2026-10-02 | OK |
-| US | MCD | USD | 74 | 7 | Pasivos | 2026-09-30 | OK |
-| US | MSFT | USD | 88 | 8 | Ninguno | 2026-09-30 | OK |
-| US | NVDA | USD | 110 | 7 | CAPEX_PP&E | 2026-10-25 | OK |
-| US | PEP | USD | 76 | 7 | CAPEX_PP&E | 2026-09-05 | OK |
-| US | WMT | USD | 110 | 7 | Pasivos | 2026-10-31 | OK |
-| MX | AC | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | AMX | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | ASUR | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | BIMBO | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | CEMEX | USD | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | FEMSA | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | GAP | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | GMEXICO | USD | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | KOF | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
-| MX | WALMEX | MXN | 102 | 8 | Ninguno | 2026-09-30 | OK |
+0.3.2: se probaron directamente documentos oficiales descargados:
+- DIS 10-K 2026: costo 63,430; EBIT consolidado calculado 15,041; 2024-2026 coherentes. 10-Q 2026-06-27: EBIT trimestral 3,860 y acumulado 11,285.
+- DIS 10-K 2023: CFO operaciones continuas año 2021 = 5,566 y 2022 = 6,002, costo de ventas completo y EBIT desde estado consolidado.
+- BMV ALSEA 3T26: otros pasivos financieros CP 2,670.134, LP 32,618.218; arrendamientos CP 3,066.051, LP 12,264.204. No se da por hecho que otros pasivos financieros equivalgan a deuda en todas las emisoras.
+- Consistencia del balance: si datos de períodos reexpresados no cuadran, se selecciona el último estado de situación financiera completo y coherente, conservando la trazabilidad.
+- Pruebas parciales con reportes originales; descarga integral y compilación Windows/macOS aún pendientes.
 
-Los faltantes se mantienen como no disponibles. CAPEX de activos productivos se incorpora como dato separado; no equivale automáticamente a propiedades, planta y equipo. La ecuación contable solo se evaluó donde se identificó el capital consolidado, no se imputaron pasivos usando un saldo parcial. Para uso profesional, revisar las cuentas sensibles directamente en los estados financieros de cada empresa. No se probó todavía el ejecutable Windows ni la interfaz gráfica.
+Fuentes: https://www.sec.gov/Archives/edgar/data/1744489/000174448926000066/dis-20261003.htm
+https://www.sec.gov/Archives/edgar/data/1744489/000174448923000216/dis-20230930.htm
+https://www.sec.gov/Archives/edgar/data/1744489/000174448926000057/dis-20260627.htm
+https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1596499_2026-03_1.zip
