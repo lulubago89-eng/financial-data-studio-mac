@@ -1,0 +1,16 @@
+FINANCIAL DATA STUDIO 0.3.3 | WINDOWS
+
+1. Descomprime TODO el ZIP y conserva la carpeta _internal junto al ejecutable. No muevas el EXE por separado.
+2. Abre FinancialDataStudio.exe.
+3. Selecciona mercado, ticker, moneda reportada y año inicial.
+4. Para Estados Unidos, introduce tu correo de contacto (la SEC solicita identificación del cliente HTTP; no es una contraseña ni requiere registro).
+5. Pulsa Generar / actualizar Excel y selecciona la carpeta y confirma el nombre del Excel. El programa comprueba que pueda escribir en esa carpeta antes de hacer la descarga.
+6. Revisa Datos_Homologados, Controles y Validaciones en Excel.
+
+PARA EL SIGUIENTE TRIMESTRE
+Vuelve a abrir la misma aplicación con el mismo ticker, moneda y año inicial. Guarda en un nuevo Excel para mantener una foto histórica o selecciona el Excel original. Si se sustituye un archivo, se ofrece la hoja Cambios con cifras nuevas/modificadas; si faltan datos históricos se detiene la sustitución. Mantén tus supuestos/modelos de valuación en otro archivo.
+
+RESTRICCIONES
+Necesitas conexión a internet y permiso para ejecutar aplicaciones. El programa no contiene una base bursátil de precios. Las cifras provienen de etiquetas XBRL de la SEC y BMV, cuya cobertura depende de la emisora. No se inventan ceros. Verifica los estados oficiales antes de utilizar resultados. Un control OK comprueba una identidad contable, no la exactitud de cada cifra. El binario puede no estar firmado: si Windows o TI lo bloquean, no desactives las protecciones; consulta a tu profesor y usa la versión web cuando esté disponible.
+
+No compatible con Mac, iPad ni iPhone. Versión para Windows únicamente.
