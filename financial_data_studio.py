@@ -1,6 +1,7 @@
 """Financial Data Studio — extractor de datos (piloto, sin precios de mercado)."""
 import json, re, time, threading, webbrowser, zipfile, hashlib, math, io, html, ssl, sys, tempfile
 import certifi
+from lxml import html as lxml_html
 from urllib.parse import urlparse, parse_qs, urljoin
 from collections import Counter, defaultdict
 from datetime import date, timedelta, datetime
@@ -22,6 +23,7 @@ MAP={
  'Ingresos':('Resultados','flujo',['RevenueFromContractWithCustomerExcludingAssessedTax','Revenues','SalesRevenueNet'],['Revenue']),
  'Costo_Ventas':('Resultados','flujo',['CostOfRevenue','CostOfGoodsAndServicesSold','CostOfGoodsSold'],['CostOfSales']),
  'Utilidad_Bruta':('Resultados','flujo',['GrossProfit'],['GrossProfit']),
+ 'Resultado_Operativo_Segmentos':('Resultados','flujo',[],[]),
  'EBIT':('Resultados','flujo',['OperatingIncomeLoss'],['ProfitLossFromOperatingActivities']),
  'Utilidad_Antes_Impuestos':('Resultados','flujo',['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest','IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'],['ProfitLossBeforeTax']),
  'Impuestos':('Resultados','flujo',['IncomeTaxExpenseBenefit'],['IncomeTaxExpenseContinuingOperations']),
@@ -31,23 +33,27 @@ MAP={
  'Activos_Circulantes':('Balance','saldo',['AssetsCurrent'],['CurrentAssets']),
  'Efectivo':('Balance','saldo',['CashAndCashEquivalentsAtCarryingValue'],['CashAndCashEquivalents']),
  'Inventarios':('Balance','saldo',['InventoryNet'],['Inventories']),
- 'Cuentas_Cobrar':('Balance','saldo',['AccountsReceivableNetCurrent'],['TradeAndOtherCurrentReceivables']),
+ 'Cuentas_Cobrar':('Balance','saldo',['AccountsReceivableNetCurrent','ReceivablesNetCurrent','AccountsNotesAndLoansReceivableNetCurrent'],['TradeAndOtherCurrentReceivables']),
  'PP&E':('Balance','saldo',['PropertyPlantAndEquipmentNet'],['PropertyPlantAndEquipment']),
  'Pasivos':('Balance','saldo',['Liabilities'],['Liabilities']),
  'Pasivo_y_Capital_Reportado':('Balance','saldo',['LiabilitiesAndStockholdersEquity'],['EquityAndLiabilities']),
  'Pasivos_Circulantes':('Balance','saldo',['LiabilitiesCurrent'],['CurrentLiabilities']),
  'Capital_Consolidado':('Balance','saldo',['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'],['Equity']),
  'Capital_Accionistas':('Balance','saldo',['StockholdersEquity'],['EquityAttributableToOwnersOfParent']),
- 'Deuda_Largo_Plazo':('Balance','saldo',['LongTermDebtNoncurrent'],['NoncurrentBorrowings']),
- 'Deuda_Corto_Plazo':('Balance','saldo',[],['CurrentBorrowings']),
+ 'Deuda_Largo_Plazo':('Balance','saldo',['LongTermDebtNoncurrent'],['NoncurrentBorrowings','NoncurrentLoansAndBorrowings']),
+ 'Deuda_Corto_Plazo':('Balance','saldo',[],['CurrentBorrowings','CurrentLoansAndBorrowings']),
  'Deuda_LP_Porcion_Circulante':('Balance','saldo',['LongTermDebtCurrent'],[]),
  'Prestamos_Corto_Plazo':('Balance','saldo',['ShortTermBorrowings'],[]),
- 'CFO':('Flujo_Efectivo','flujo',['NetCashProvidedByUsedInOperatingActivities'],['CashFlowsFromUsedInOperatingActivities']),
+ 'Otros_Pasivos_Financieros_CP':('Balance','saldo',[],['OtherCurrentFinancialLiabilities']),
+ 'Otros_Pasivos_Financieros_LP':('Balance','saldo',[],['OtherNoncurrentFinancialLiabilities']),
+ 'Arrendamientos_CP':('Balance','saldo',['OperatingLeaseLiabilityCurrent'],['CurrentLeaseLiabilities']),
+ 'Arrendamientos_LP':('Balance','saldo',['OperatingLeaseLiabilityNoncurrent'],['NoncurrentLeaseLiabilities']),
+ 'CFO':('Flujo_Efectivo','flujo',['NetCashProvidedByUsedInOperatingActivities','NetCashProvidedByUsedInOperatingActivitiesContinuingOperations'],['CashFlowsFromUsedInOperatingActivities']),
  'CFI':('Flujo_Efectivo','flujo',['NetCashProvidedByUsedInInvestingActivities'],['CashFlowsFromUsedInInvestingActivities']),
  'CFF':('Flujo_Efectivo','flujo',['NetCashProvidedByUsedInFinancingActivities'],['CashFlowsFromUsedInFinancingActivities']),
  'CAPEX_PP&E':('Flujo_Efectivo','flujo',['PaymentsToAcquirePropertyPlantAndEquipment'],['PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities']),
  'CAPEX_Activos_Productivos':('Flujo_Efectivo','flujo',['PaymentsToAcquireProductiveAssets'],[]),
- 'Depreciacion_Amortizacion':('Flujo_Efectivo','flujo',['DepreciationDepletionAndAmortization'],['DepreciationAndAmortisationExpense']),
+ 'Depreciacion_Amortizacion':('Flujo_Efectivo','flujo',['DepreciationDepletionAndAmortization','DepreciationAndAmortization'],['AdjustmentsForDepreciationAndAmortisationExpense','DepreciationAndAmortisationExpense']),
 }
 FORMS={'10-K','10-Q','10-K/A','10-Q/A','20-F','20-F/A','40-F','40-F/A','6-K','6-K/A'}
 ALIAS={}
@@ -76,14 +82,28 @@ def request_json(url,contact):
    if e.code not in (429,500,502,503,504) or attempt==2: raise
    time.sleep(2**(attempt+1))
 
-def sec_fetch(ticker,contact):
+def sec_fetch(ticker,contact,since=2021,currency='USD',notes=None,progress=None):
  listing=request_json(SEC_TICKERS,contact)
  found=[v for v in listing.values() if v['ticker'].upper()==ticker.upper()]
  if not found: raise ValueError('Ticker no encontrado en el catálogo SEC. Usa el símbolo US exacto (ej. AAPL).')
  cik=int(found[0]['cik_str']); time.sleep(.25)
  url=SEC_FACTS.format(cik=cik)
  doc=request_json(url,contact)
- return doc.get('entityName',found[0]['title']), str(cik), sec_parse(doc,url)
+ rows=sec_parse(doc,url)
+ is_disney=cik==1744489
+ if is_disney:
+  for r in rows:
+   if r['Campo']=='EBIT':
+    r['Campo']='Resultado_Operativo_Segmentos'
+    r['Metodo']='Reportado: total de segmentos; NO es EBIT consolidado'
+  notes=notes if notes is not None else []
+  notes.append('Disney: OperatingIncomeLoss de Company Facts corresponde a resultado por segmentos. Se excluye del EBIT y se reconstruye desde el estado consolidado.')
+ if notes is None: notes=[]
+ # Company Facts excludes dimensioned values. Retrieve primary filings only when historical coverage is incomplete.
+ try:
+  rows.extend(sec_supplement(cik,contact,rows,since,currency,notes,progress))
+ except Exception as e: notes.append('SEC: no se completó la consulta de reportes originales: '+str(e))
+ return doc.get('entityName',found[0]['title']), str(cik), rows
 
 def rec(field,rank,tag,tax,start,end,unit,value,source,filing='',form='',version='',entity=''):
  if not end or not re.fullmatch(r'[A-Z]{3}',unit): return None
@@ -109,6 +129,162 @@ def sec_parse(doc,url):
      r=rec(*match,tag,tax,f.get('start'),f.get('end'),unit,f.get('val'),url,f.get('filed',''),f.get('form',''),f.get('accn',''),str(doc.get('cik','')))
      if r: rows.append(r)
  return rows
+
+def sec_filing_html(url,contact):
+ req=Request(url,headers={'User-Agent':f'Financial Data Studio academic {contact}','Accept':'text/html'})
+ for attempt in range(3):
+  try:
+   with urlopen(req,timeout=35,context=ssl.create_default_context(cafile=certifi.where())) as resp:
+    payload=resp.read(55_000_001)
+    if len(payload)>55_000_000: raise ValueError('Reporte excede 55 MB')
+    return payload
+  except HTTPError as e:
+   if e.code not in (429,500,502,503,504) or attempt==2: raise
+   time.sleep(2**(attempt+1))
+
+def lname(node):
+ return str(node.tag).split('}')[-1].split(':')[-1].lower()
+
+def qname(s): return s.split(':')[-1].lower()
+
+def ix_number(node):
+ # SEC uses dot-decimal, comma thousands; unsupported transforms are rejected.
+ fmt=qname(node.get('format',''))
+ if fmt and not any(z in fmt for z in ('num-dot-decimal','numdotdecimal','num-zero','numzero','zerodash','numcommadot','num-dot-decimal-in')):
+  return None
+ v=''.join(node.itertext()).strip().replace(' ','').replace('\u00a0','').replace(',','')
+ if v in ('—','–','-') and ('zero' in fmt or 'dash' in fmt): v='0'
+ if not re.fullmatch(r'\d+(?:\.\d+)?',v): return None
+ try:
+  x=float(v)*10**int(node.get('scale','0'))
+  if node.get('sign')=='-': x=-x
+  return x if math.isfinite(x) else None
+ except (ValueError,OverflowError): return None
+
+def sec_inline_parse(payload,source,filing,form,version,entity):
+ """Accept only consolidated contexts and explicit, complete service/product pairs in the income statement."""
+ tree=lxml_html.fromstring(payload,parser=lxml_html.HTMLParser(no_network=True,huge_tree=False))
+ contexts={}; units={}; rows=[]; components=defaultdict(lambda:defaultdict(set))
+ for node in tree.iter():
+  tag=lname(node)
+  if tag=='context':
+   dates={lname(x):(x.text or '').strip() for x in node.iter() if lname(x) in ('startdate','enddate','instant','identifier')}
+   dims=[(qname(x.get('dimension','')),qname((x.text or '').strip())) for x in node.iter() if lname(x)=='explicitmember']
+   typed=any(lname(x)=='typedmember' for x in node.iter())
+   ident=dates.get('identifier','')
+   if ident.lstrip('0')!=str(entity).lstrip('0'): continue
+   contexts[node.get('id')]=(dates.get('startdate',''),dates.get('enddate',dates.get('instant','')),dims,typed)
+  elif tag=='unit':
+   ms=[qname((x.text or '').strip()).upper() for x in node.iter() if lname(x)=='measure']
+   if len(ms)==1 and not any(lname(x)=='divide' for x in node.iter()): units[node.get('id')]=ms[0]
+ for node in tree.iter():
+  if lname(node)!='nonfraction' or node.get('name') is None: continue
+  full=node.get('name').split(':',1)
+  if len(full)!=2: continue
+  tax,tag=full; ctx=contexts.get(node.get('contextref')); unit=units.get(node.get('unitref')); value=ix_number(node)
+  if not ctx or not unit or value is None: continue
+  start,end,dims,typed=ctx
+  if typed: continue
+  match=ALIAS.get((tax,tag))
+  if not dims and match:
+   r=rec(*match,tag,tax,start,end,unit,value,source,filing,form,version,entity)
+   if r: rows.append(r)
+   continue
+  if tax!='us-gaap' or tag not in ('CostOfGoodsAndServicesSold','CostOfRevenue','CostOfGoodsSold') or len(dims)!=1: continue
+  axis,member=dims[0]
+  if axis!='productorserviceaxis' or member not in ('productmember','servicemember'): continue
+  tr=next((a for a in node.iterancestors() if lname(a)=='tr'),None)
+  if tr is None: continue
+  label=' '.join(' '.join(tr.itertext()).lower().split())
+  target='services' if member=='servicemember' else 'products'
+  if not re.search(r'\bcost of '+target+r'\b',label): continue
+  table=next((a for a in tr.iterancestors() if lname(a)=='table'),None)
+  if table is None: continue
+  # Require consolidated statement line items, not a segment or explanatory note.
+  table_names={qname(x.get('name','')) for x in table.iter() if lname(x)=='nonfraction'}
+  if not any(x in table_names for x in ('netincomeloss','profitloss','operatingincomeloss')): continue
+  if not any(x in table_names for x in ('revenues','revenuefromcontractwithcustomerexcludingassessedtax','salesrevenuenet')): continue
+  components[(start,end,unit,tag,table)][member].add(abs(value))
+ for (start,end,unit,tag,table),pair in components.items():
+  if set(pair)!={'productmember','servicemember'} or any(len(vals)!=1 for vals in pair.values()): continue
+  value=sum(next(iter(vals)) for vals in pair.values())
+  r=rec('Costo_Ventas',50,tag+' [ProductMember + ServiceMember]', 'us-gaap',start,end,unit,value,source,filing,form,version,entity)
+  if r:
+   r['Metodo']='Derivado: costos de productos + servicios del estado consolidado'
+   rows.append(r)
+ if str(entity).lstrip('0')=='1744489':
+  # Disney's undimensioned OperatingIncomeLoss is the segment total. The main income statement
+  # reports income before tax, net interest, equity method income and other nonoperating items.
+  rows=[r for r in rows if r['Campo']!='EBIT']
+  for tb in tree.iter('table'):
+   trows=[tr for tr in tb.iter('tr') if next((a for a in tr.iterancestors() if lname(a)=='table'),None) is tb]
+   texts=[' '.join(' '.join(tr.itertext()).split()).lower() for tr in trows]
+   if not any(x.startswith('total revenues') for x in texts) or not any(x.startswith('total costs and expenses') for x in texts) or not any('income attributable to the walt disney company' in x or 'income (loss) attributable to the walt disney company' in x for x in texts): continue
+   # Require distinct, explicit line items in the same primary statement; avoid blindly treating
+   # other income/expense as operating or using segment totals.
+   extracted=defaultdict(lambda:defaultdict(set))
+   for tr,txt in zip(trows,texts):
+    if txt.startswith('total revenues'): field='rev'; tags={'Revenues','RevenueFromContractWithCustomerExcludingAssessedTax'}
+    elif txt.startswith('total costs and expenses'): field='cost'; tags={'CostsAndExpenses'}
+    elif txt.startswith('restructuring and impairment charges'): field='restruct'; tags={'RestructuringSettlementAndImpairmentProvisions','RestructuringCostsAndAssetImpairmentCharges'}
+    else: continue
+    for node in tr.iter():
+     if lname(node)!='nonfraction': continue
+     full=node.get('name','').split(':',1)
+     if len(full)!=2 or full[0]!='us-gaap' or full[1] not in tags: continue
+     c=contexts.get(node.get('contextref'));unit=units.get(node.get('unitref'));value=ix_number(node)
+     if c and not c[2] and not c[3] and unit and value is not None:
+      extracted[(c[0],c[1],unit)][field].add(value)
+   for (start,end,unit),parts in extracted.items():
+    if set(parts)!={'rev','cost','restruct'} or any(len(x)!=1 for x in parts.values()): continue
+    val=next(iter(parts['rev']))-next(iter(parts['cost']))-next(iter(parts['restruct']))
+    r=rec('EBIT',0,'Ingresos - costos y gastos totales - reestructuracion y deterioros','us-gaap',start,end,unit,val,source,filing,form,version,entity)
+    if r:
+     r['Metodo']='Derivado: resultado operativo consolidado del estado de resultados (despues de reestructuracion)'
+     rows.append(r)
+ return rows
+
+def sec_supplement(cik,contact,raw,since,currency,notes,progress):
+ target={'Costo_Ventas','Cuentas_Cobrar','CFO','Depreciacion_Amortizacion','Deuda_Largo_Plazo'}
+ if cik==1744489: target.add('EBIT')
+ if not raw: return []
+ # Use official submissions list and recent primary filing documents (no arbitrary URLs).
+ meta=request_json(f'https://data.sec.gov/submissions/CIK{cik:010d}.json',contact)
+ def entries(block):
+  n=len(block.get('accessionNumber',[]))
+  for i in range(n):
+   def get(k): return (block.get(k) or ['']*n)[i]
+   acc=get('accessionNumber'); report=get('reportDate'); form=get('form'); doc=get('primaryDocument'); filed=get('filingDate')
+   if form not in ('10-K','10-Q','10-K/A','10-Q/A','20-F','20-F/A','40-F','40-F/A') or not report or int(report[:4])<since: continue
+   if not re.fullmatch(r'\d{10}-\d{2}-\d{6}',acc) or not re.fullmatch(r'[A-Za-z0-9_.-]+\.html?',doc,re.I): continue
+   yield (report,acc,doc,form,filed)
+ fil=meta.get('filings',{}); todo=list(entries(fil.get('recent',{})))
+ for block in fil.get('files',[]):
+  name=block.get('name','')
+  if block.get('filingTo','')[:4]<str(since) or not re.fullmatch(r'CIK\d{10}-submissions-\d+\.json',name): continue
+  try: todo.extend(entries(request_json('https://data.sec.gov/submissions/'+name,contact)))
+  except Exception as e: notes.append('SEC: archivo histórico de submissions no disponible: '+str(e))
+ selected=sorted(set(todo),reverse=True)
+ if len(selected)>60: notes.append('SEC: consulta iXBRL limitada a 60 reportes recientes.'); selected=selected[:60]
+ # Missing periods only, including annual values and comparable balances.
+ existing,_=normalize(raw,currency,since)
+ have={(r['Campo'],r['Fin'],r['Periodo']) for r in existing}
+ needed=[]
+ for report,acc,doc,form,filed in selected:
+  period='Anual' if form.startswith(('10-K','20-F','40-F')) else 'Trimestre'
+  if any((f,report,'Saldo' if MAP[f][1]=='saldo' else period) not in have for f in target): needed.append((report,acc,doc,form,filed))
+ extra=[]; failures=0
+ for i,(report,acc,doc,form,filed) in enumerate(needed,1):
+  if progress: progress(f'SEC: verificando reporte original {i}/{len(needed)}…')
+  url=f'https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace("-","")}/{doc}'
+  time.sleep(.25)
+  try: extra.extend(sec_inline_parse(sec_filing_html(url,contact),url,filed,form,acc,str(cik)))
+  except Exception as e:
+   notes.append(f'SEC: no se pudo leer {url}: {e}'); failures+=1
+   if failures>=3 and not extra:
+    notes.append('SEC: se detuvo el complemento después de 3 errores; los datos oficiales disponibles se conservaron.'); break
+ existing_keys={(r['Campo'],r['Inicio'],r['Fin'],r['Moneda']) for r in raw}
+ return [r for r in extra if (r['Campo'],r['Inicio'],r['Fin'],r['Moneda']) not in existing_keys]
 
 def local(tag): return tag.split('}')[-1]
 def xbrl_parse(data,source,version):
@@ -238,7 +414,35 @@ def normalize(raw,currency,since):
    warnings.append(f'{key}: valores en conflicto de misma prioridad/fecha; no se eligió dato. Revisar originales.')
    conflicts.add(key); continue
   choice=sorted(eligible,key=lambda r:(r['Etiqueta'],r['Fuente'],r['Version']))[-1]
-  best[key]={**choice,'Metodo':'Reportado','Valor_Millones':choice['Valor']/1e6}
+  best[key]={**choice,'Metodo':choice.get('Metodo','Reportado'),'Valor_Millones':choice['Valor']/1e6}
+ # If a balance sheet identity fails due to mixed reporting vintages, recover the latest
+ # complete coherent official snapshot. Never infer that an isolated restated line is the entire balance.
+ for end in sorted({e for (field,start,e) in best if not start}):
+  trio=('Activos','Pasivos','Capital_Consolidado')
+  keys=[(f,'',end) for f in trio]
+  if not all(k in best for k in keys): continue
+  a,l,e=[best[k]['Valor'] for k in keys]
+  if abs(a-l-e)<=max(1000,abs(a)*.0001): continue
+  versions=defaultdict(lambda:defaultdict(list))
+  for (field,start,fin),rs in groups.items():
+   if start or fin!=end: continue
+   for r in rs:
+    if r['Version']: versions[(r['Presentado'],r['Version'],r['Fuente'])][field].append(r)
+  for vk,fs in sorted(versions.items(),reverse=True):
+   if not all(f in fs for f in trio): continue
+   selected={}
+   for field,rs in fs.items():
+    rank=min(r['Prioridad'] for r in rs); rr=[r for r in rs if r['Prioridad']==rank]
+    if len({r['Valor'] for r in rr})==1: selected[field]=rr[0]
+   if not all(f in selected for f in trio): continue
+   aa,ll,ee=[selected[f]['Valor'] for f in trio]
+   if abs(aa-ll-ee)>max(1000,abs(aa)*.0001): continue
+   for field,r in selected.items():
+    k=(field,'',end)
+    if k in best and k not in conflicts:
+     best[k]={**r,'Metodo':'Reportado: mismo estado de situacion financiera','Valor_Millones':r['Valor']/1e6}
+   warnings.append(f'{end}: se utilizó el reporte completo {vk[2]} ({vk[0]}) para evitar mezcla de reexpresiones de fechas distintas.')
+   break
  # Deriva un trimestre solo al restar acumulados con mismo inicio y misma etiqueta/unidad, con duración trimestral exacta.
  for (field,start,end),r in list(best.items()):
   if r['Periodo'] not in ('Acumulado_6M','Acumulado_9M','Anual'): continue
@@ -248,6 +452,24 @@ def normalize(raw,currency,since):
   prev=matches[0]; qstart=(date.fromisoformat(prev['Fin'])+timedelta(days=1)).isoformat(); k=(field,qstart,end)
   if k in best or k in conflicts: continue
   val=r['Valor']-prev['Valor']; best[k]={**r,'Inicio':qstart,'Periodo':'Trimestre','Valor':val,'Valor_Millones':val/1e6,'Metodo':'Derivado: acumulado actual menos anterior','Fuente':r['Fuente']+' | '+prev['Fuente'],'Version':r['Version']+' / '+prev['Version']}
+ # Reconstruct only from compatible consolidated values of the exact same period and currency.
+ def derive(field,parts,value,formula):
+  a=parts[0]; k=(field,a['Inicio'],a['Fin'])
+  if k in best or k in conflicts or not math.isfinite(value): return
+  best[k]={**a,'Campo':field,'Estado':MAP[field][0],'Valor':value,'Valor_Millones':value/1e6,'Etiqueta':formula,'Metodo':'Derivado: '+formula,'Fuente':' | '.join(dict.fromkeys(r['Fuente'] for r in parts)),'Version':' / '.join(dict.fromkeys(r['Version'] for r in parts))}
+ byperiod=defaultdict(dict)
+ for (field,start,end),r in best.items(): byperiod[(start,end)].update({field:r})
+ for (start,end),v in byperiod.items():
+  if not start and all(f in v for f in ('Activos','Capital_Consolidado')):
+   a,e=v['Activos'],v['Capital_Consolidado']; value=a['Valor']-e['Valor']
+   if value>=0: derive('Pasivos',[a,e],value,'Activos - capital consolidado (residual; revisar capital temporal)')
+  if start and 'Ingresos' in v:
+   rev=v['Ingresos']
+   if 'Costo_Ventas' in v:
+    c=v['Costo_Ventas']; derive('Utilidad_Bruta',[rev,c],rev['Valor']-abs(c['Valor']),'Ingresos - costo de ventas (según alcance de costo original)')
+   elif 'Utilidad_Bruta' in v:
+    g=v['Utilidad_Bruta']; value=rev['Valor']-g['Valor']
+    if value>=0: derive('Costo_Ventas',[rev,g],value,'Ingresos - utilidad bruta')
  data=sorted(best.values(),key=lambda r:(r['Fin'],r['Inicio'],r['Campo']))
  if not data: raise ValueError('No hay datos para esta moneda y periodo. Monedas detectadas: '+', '.join(sorted({x['Moneda'] for x in raw})))
  for field in MAP:
@@ -255,6 +477,11 @@ def normalize(raw,currency,since):
  # Deuda de corto plazo agrupa etiquetas no perfectamente equivalentes: no usar como deuda total sin revisión.
  warnings.append('Deuda: las etiquetas de corto/largo plazo son parciales; verificar préstamos, arrendamientos y vencimientos antes de estimar deuda neta.')
  warnings.append('CAPEX admite el signo de la fuente; verifica la convención. CAPEX_PP&E y CAPEX_Activos_Productivos (definición más amplia) son campos separados; no sumarlos ni sustituirlos automáticamente.')
+ warnings.append('CFO: si solo se publica flujo de operaciones continuas se conserva el alcance indicado en Etiqueta; no se suma flujo discontinuado sin identificarlo.')
+ warnings.append('Otros pasivos financieros CP/LP se publican por separado; NO equivalen automaticamente a deuda financiera. Arrendamientos tambien se muestran por separado.')
+ warnings.append('Costo de ventas: servicios y productos pueden excluir D&A; revisar alcance antes de comparar margen bruto entre empresas.')
+ warnings.append('Cuentas por cobrar: los tags pueden incluir otras cuentas netas, no únicamente clientes.')
+ warnings.append('Pasivo residual derivado: puede incluir capital temporal si la emisora lo presenta fuera del patrimonio.')
  warnings.append('Capital y utilidad de accionistas versus consolidada son conceptos separados; no se sustituyen entre sí.')
  return data,warnings
 
@@ -334,7 +561,7 @@ def spreadsheet(path,ticker,name,market,raw,data,warnings,currency,since):
 
 class App(tk.Tk):
  def __init__(self):
-  super().__init__(); self.title('Financial Data Studio | Local 0.2'); self.geometry('780x580'); self.minsize(670,520); self.configure(bg='#f3f6fa'); self.paths=[]
+  super().__init__(); self.title('Financial Data Studio | Local 0.3.2'); self.geometry('780x580'); self.minsize(670,520); self.configure(bg='#f3f6fa'); self.paths=[]
   self.market=tk.StringVar(value='Estados Unidos (SEC)'); self.ticker=tk.StringVar(value='AAPL'); self.name=tk.StringVar(); self.contact=tk.StringVar(); self.currency=tk.StringVar(value='USD'); self.since=tk.StringVar(value='2021'); self.status=tk.StringVar(value='Selecciona un mercado y genera el archivo Excel.'); self.files_text=tk.StringVar(value='Ningún archivo seleccionado')
   header=tk.Frame(self,bg='#174575',padx=24,pady=18); header.pack(fill='x'); tk.Label(header,text='Financial Data Studio',font=('Arial',22,'bold'),fg='white',bg='#174575').pack(anchor='w'); tk.Label(header,text='Datos financieros oficiales · Excel estandarizado',fg='white',bg='#174575',font=('Arial',11)).pack(anchor='w')
   frm=ttk.Frame(self,padding=20); frm.pack(fill='both',expand=True); frm.columnconfigure(1,weight=1)
@@ -350,7 +577,7 @@ class App(tk.Tk):
   self.button=ttk.Button(frm,text='Generar / actualizar Excel',command=self.run); self.button.grid(row=8,column=0,columnspan=2,sticky='ew',pady=15)
   ttk.Label(frm,textvariable=self.status,wraplength=650).grid(row=9,column=0,columnspan=2,sticky='w'); ttk.Label(frm,text='US y MX: descarga automática de reportes oficiales.\nMéxico: alternativa manual si cambia el portal; incluye todos los archivos históricos.',wraplength=650,foreground='#555555').grid(row=10,column=0,columnspan=2,sticky='w',pady=12)
  def switch(self,event=None):
-  mx=self.market.get().startswith('México'); self.currency.set('MXN' if mx else 'USD'); self.ticker.set('AC' if mx else 'AAPL'); self.name.set(''); self.paths=[]; self.files_text.set('Ningún archivo seleccionado')
+  mx=self.market.get().startswith('México'); self.currency.set('MXN' if mx else 'USD'); self.ticker.set('' if mx else 'AAPL'); self.name.set(''); self.paths=[]; self.files_text.set('Ningún archivo seleccionado')
  def select(self):
   self.paths=list(filedialog.askopenfilenames(filetypes=[('Reportes XBRL','*.zip *.xml *.xbrl *.json'),('Todos','*.*')]))
   self.files_text.set(f'{len(self.paths)} archivos seleccionados (incluye todos los históricos).')
@@ -367,7 +594,8 @@ class App(tk.Tk):
   self.button.config(state='disabled'); self.status.set('Procesando información. Espera…')
   def work():
    try:
-    if market.startswith('Estados'): company,_,raw=sec_fetch(ticker,contact); notes=[]
+    if market.startswith('Estados'):
+     notes=[]; company,_,raw=sec_fetch(ticker,contact,since,currency,notes,lambda msg:self.after(0,lambda m=msg:self.status.set(m)))
     elif paths:
      company=name; raw,notes=bmv_import(paths)
      ids={r['Entidad'].upper() for r in raw if r['Entidad']}
@@ -399,5 +627,17 @@ def self_test():
     print('OK: ejecutable, Tcl, certificados SSL y exportación XLSX sintética.')
 
 if __name__=='__main__':
-    if '--self-test' in sys.argv: self_test()
+    if '--self-test-gui' in sys.argv:
+        idx=sys.argv.index('--self-test-gui')
+        self_test()
+        app=App()
+        try:
+            app.withdraw()
+            app.update_idletasks()
+            app.update()
+            assert app.winfo_exists()
+        finally:
+            app.destroy()
+        Path(sys.argv[idx+1]).write_text('OK: Tk UI + XLSX + SSL',encoding='utf-8')
+    elif '--self-test' in sys.argv: self_test()
     else: App().mainloop()
