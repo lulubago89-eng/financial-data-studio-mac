@@ -2,7 +2,7 @@ name: Compilar Financial Data Studio para Windows
 on:
   workflow_dispatch:
   push:
-    branches: [windows-0.3.3]
+    branches: [windows-0.3.4]
 permissions:
   contents: read
 jobs:
@@ -38,7 +38,7 @@ jobs:
           $z.Dispose()
       - uses: actions/upload-artifact@v4
         with:
-          name: FinancialDataStudio_0.3.3_Windows
+          name: FinancialDataStudio_0.3.4_Windows
           path: FinancialDataStudio_Alumnos_Windows.zip
           if-no-files-found: error
           retention-days: 30
