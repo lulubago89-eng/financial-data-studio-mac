@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
@@ -559,9 +559,17 @@ def spreadsheet(path,ticker,name,market,raw,data,warnings,currency,since):
  path=Path(path); tmp=path.with_name(path.stem+'.tmp.xlsx'); wb.save(tmp); tmp.replace(path)
  return len(data)
 
+def check_output_directory(folder):
+ # Comprueba escritura real en la carpeta elegida sin alterar ningún archivo existente.
+ folder=Path(folder)
+ if not folder.is_dir(): raise ValueError('La carpeta seleccionada no existe.')
+ with tempfile.NamedTemporaryFile(prefix='FDS_prueba_',suffix='.xlsx',dir=folder,delete=True) as probe:
+  probe.write(b'FDS'); probe.flush()
+ return folder
+
 class App(tk.Tk):
  def __init__(self):
-  super().__init__(); self.title('Financial Data Studio | Local 0.3.2'); self.geometry('780x580'); self.minsize(670,520); self.configure(bg='#f3f6fa'); self.paths=[]
+  super().__init__(); self.title('Financial Data Studio | Local 0.3.3'); self.geometry('780x580'); self.minsize(670,520); self.configure(bg='#f3f6fa'); self.paths=[]
   self.market=tk.StringVar(value='Estados Unidos (SEC)'); self.ticker=tk.StringVar(value='AAPL'); self.name=tk.StringVar(); self.contact=tk.StringVar(); self.currency=tk.StringVar(value='USD'); self.since=tk.StringVar(value='2021'); self.status=tk.StringVar(value='Selecciona un mercado y genera el archivo Excel.'); self.files_text=tk.StringVar(value='Ningún archivo seleccionado')
   header=tk.Frame(self,bg='#174575',padx=24,pady=18); header.pack(fill='x'); tk.Label(header,text='Financial Data Studio',font=('Arial',22,'bold'),fg='white',bg='#174575').pack(anchor='w'); tk.Label(header,text='Datos financieros oficiales · Excel estandarizado',fg='white',bg='#174575',font=('Arial',11)).pack(anchor='w')
   frm=ttk.Frame(self,padding=20); frm.pack(fill='both',expand=True); frm.columnconfigure(1,weight=1)
@@ -589,8 +597,25 @@ class App(tk.Tk):
    if market.startswith('México') and paths and not name: raise ValueError('Para importación manual escribe el nombre de la emisora.')
    if market.startswith('Estados') and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',contact): raise ValueError('Escribe tu correo para identificar las solicitudes a la SEC.')
   except (ValueError,AssertionError) as e: messagebox.showerror('Revisa los campos',str(e) or 'Año inicial inválido'); return
-  dest=filedialog.asksaveasfilename(defaultextension='.xlsx',initialfile=f'Base_Financiera_{ticker}.xlsx',filetypes=[('Excel','*.xlsx')]);
-  if not dest: return
+  default_name=f'Base_Financiera_{ticker}.xlsx'
+  if sys.platform=='win32':
+   folder=filedialog.askdirectory(parent=self,title='Selecciona la carpeta para guardar el Excel',mustexist=True)
+   if not folder: return
+   name_out=simpledialog.askstring('Nombre del Excel','Nombre del archivo:',initialvalue=default_name,parent=self)
+   if not name_out: return
+   name_out=name_out.strip()
+   if not name_out.lower().endswith('.xlsx'): name_out+='.xlsx'
+   if not re.fullmatch(r'[A-Za-z0-9 _.-]+\.xlsx',name_out,re.I) or name_out.startswith('.'):
+    messagebox.showerror('Nombre no válido','Usa letras, números, espacios, guion y extensión .xlsx.',parent=self); return
+   dest=str(Path(folder)/name_out)
+   try:
+    check_output_directory(folder)
+   except (OSError,ValueError) as e:
+    messagebox.showerror('No se puede guardar','Windows no permite escribir en la carpeta seleccionada:\n'+folder+'\n\n'+str(e)+'\n\nSelecciona otra carpeta autorizada o consulta a soporte de TI.',parent=self); return
+   if Path(dest).exists() and not messagebox.askyesno('Actualizar Excel','El archivo ya existe. ¿Actualizarlo conservando los controles del histórico?\n'+dest,parent=self): return
+  else:
+   dest=filedialog.asksaveasfilename(parent=self,defaultextension='.xlsx',initialfile=default_name,filetypes=[('Excel','*.xlsx')])
+   if not dest: return
   self.button.config(state='disabled'); self.status.set('Procesando información. Espera…')
   def work():
    try:
@@ -617,6 +642,8 @@ def self_test():
     row=rec('Ingresos',0,'Revenue','ifrs-full','2026-01-01','2026-03-31','MXN',1000000,'test-sintetico')
     data,issues=normalize([row],'MXN',2026)
     with tempfile.TemporaryDirectory() as folder:
+        assert check_output_directory(folder)==Path(folder)
+        assert not list(Path(folder).iterdir())
         target=Path(folder)/'test.xlsx'
         spreadsheet(target,'AC','Prueba','MX',[row],data,issues,'MXN',2026)
         wb=load_workbook(target,read_only=True,data_only=True)
