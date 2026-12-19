@@ -1,0 +1,45 @@
+name: Compilar Financial Data Studio para Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-0.3.3]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt "pyinstaller>=6.11,<7"
+      - name: Pruebas del motor
+        run: python pruebas.py
+      - name: Crear ejecutable
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name FinancialDataStudio financial_data_studio.py
+      - name: Probar y empaquetar
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\FinancialDataStudio\FinancialDataStudio.exe" -ArgumentList "--self-test-gui gui_ok.txt" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Falló prueba del ejecutable: $($p.ExitCode)" }
+          if (-not (Test-Path gui_ok.txt)) { throw "No se comprobó apertura de interfaz" }
+          New-Item -ItemType Directory -Path Entrega_Alumnos_Windows -Force
+          Copy-Item dist\FinancialDataStudio\* Entrega_Alumnos_Windows\ -Recurse
+          Copy-Item LEEME_ALUMNOS.txt Entrega_Alumnos_Windows\
+          Compress-Archive -Path Entrega_Alumnos_Windows\* -DestinationPath FinancialDataStudio_Alumnos_Windows.zip -Force
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [IO.Compression.ZipFile]::OpenRead("$(Get-Location)\FinancialDataStudio_Alumnos_Windows.zip")
+          if (-not ($z.Entries.Name -contains 'FinancialDataStudio.exe')) { throw "ZIP incompleto" }
+          if (-not ($z.Entries.FullName -match '_internal[/\\]')) { throw 'Dependencias ausentes' }
+          $z.Dispose()
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinancialDataStudio_0.3.3_Windows
+          path: FinancialDataStudio_Alumnos_Windows.zip
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
