@@ -1,5 +1,5 @@
 """Financial Data Studio — extractor de datos (piloto, sin precios de mercado)."""
-import json, re, time, threading, webbrowser, zipfile, hashlib, math, io, html, ssl, sys, tempfile
+import json, re, time, threading, webbrowser, zipfile, hashlib, math, io, html, ssl, sys, tempfile, queue
 import certifi
 from lxml import html as lxml_html
 from urllib.parse import urlparse, parse_qs, urljoin
@@ -569,8 +569,11 @@ def check_output_directory(folder):
 
 class App(tk.Tk):
  def __init__(self):
-  super().__init__(); self.title('Financial Data Studio | Local 0.3.3'); self.geometry('780x580'); self.minsize(670,520); self.configure(bg='#f3f6fa'); self.paths=[]
+  super().__init__(); self.title('Financial Data Studio | Local 0.3.4'); self.geometry('850x700'); self.minsize(700,620); self.configure(bg='#f3f6fa'); self.paths=[]
   self.market=tk.StringVar(value='Estados Unidos (SEC)'); self.ticker=tk.StringVar(value='AAPL'); self.name=tk.StringVar(); self.contact=tk.StringVar(); self.currency=tk.StringVar(value='USD'); self.since=tk.StringVar(value='2021'); self.status=tk.StringVar(value='Selecciona un mercado y genera el archivo Excel.'); self.files_text=tk.StringVar(value='Ningún archivo seleccionado')
+  self.output_folder=tk.StringVar(value=str(Path.home()/'Downloads'))
+  self.update_existing=tk.BooleanVar(value=False)
+  self.events=queue.Queue(); self.running=False; self.started=0; self.current_status=''
   header=tk.Frame(self,bg='#174575',padx=24,pady=18); header.pack(fill='x'); tk.Label(header,text='Financial Data Studio',font=('Arial',22,'bold'),fg='white',bg='#174575').pack(anchor='w'); tk.Label(header,text='Datos financieros oficiales · Excel estandarizado',fg='white',bg='#174575',font=('Arial',11)).pack(anchor='w')
   frm=ttk.Frame(self,padding=20); frm.pack(fill='both',expand=True); frm.columnconfigure(1,weight=1)
   def label(s,row): ttk.Label(frm,text=s).grid(row=row,column=0,sticky='w',pady=6,padx=(0,15))
@@ -582,8 +585,12 @@ class App(tk.Tk):
   label('Año inicial (fecha de cierre)',5); ttk.Entry(frm,textvariable=self.since).grid(row=5,column=1,sticky='ew')
   self.bmv_frame=ttk.Frame(frm); self.bmv_frame.grid(row=6,column=0,columnspan=2,sticky='ew',pady=8)
   ttk.Button(self.bmv_frame,text='Abrir portal oficial BMV',command=lambda:webbrowser.open(BMV)).pack(side='left',padx=(0,8)); ttk.Button(self.bmv_frame,text='Importar ZIP/JSON/XML (opcional)',command=self.select).pack(side='left'); ttk.Label(frm,textvariable=self.files_text,wraplength=650).grid(row=7,column=0,columnspan=2,sticky='w')
-  self.button=ttk.Button(frm,text='Generar / actualizar Excel',command=self.run); self.button.grid(row=8,column=0,columnspan=2,sticky='ew',pady=15)
-  ttk.Label(frm,textvariable=self.status,wraplength=650).grid(row=9,column=0,columnspan=2,sticky='w'); ttk.Label(frm,text='US y MX: descarga automática de reportes oficiales.\nMéxico: alternativa manual si cambia el portal; incluye todos los archivos históricos.',wraplength=650,foreground='#555555').grid(row=10,column=0,columnspan=2,sticky='w',pady=12)
+  label('Carpeta de destino',8); ttk.Entry(frm,textvariable=self.output_folder).grid(row=8,column=1,sticky='ew')
+  ttk.Label(frm,text='Puedes copiar y pegar la ruta de una carpeta existente. No se abrirá una ventana de guardado.',wraplength=690).grid(row=9,column=0,columnspan=2,sticky='w')
+  ttk.Checkbutton(frm,text='Actualizar Excel existente (en vez de crear una copia nueva)',variable=self.update_existing).grid(row=10,column=0,columnspan=2,sticky='w',pady=5)
+  self.button=ttk.Button(frm,text='Generar / actualizar Excel',command=self.run); self.button.grid(row=11,column=0,columnspan=2,sticky='ew',pady=12)
+  ttk.Label(frm,textvariable=self.status,wraplength=700).grid(row=12,column=0,columnspan=2,sticky='w'); ttk.Label(frm,text='US y MX: reportes oficiales. México: también puedes importar los archivos históricos.',wraplength=690,foreground='#555555').grid(row=13,column=0,columnspan=2,sticky='w',pady=8)
+  self.after(150,self.poll_events)
  def switch(self,event=None):
   mx=self.market.get().startswith('México'); self.currency.set('MXN' if mx else 'USD'); self.ticker.set('' if mx else 'AAPL'); self.name.set(''); self.paths=[]; self.files_text.set('Ningún archivo seleccionado')
  def select(self):
@@ -597,42 +604,45 @@ class App(tk.Tk):
    if market.startswith('México') and paths and not name: raise ValueError('Para importación manual escribe el nombre de la emisora.')
    if market.startswith('Estados') and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',contact): raise ValueError('Escribe tu correo para identificar las solicitudes a la SEC.')
   except (ValueError,AssertionError) as e: messagebox.showerror('Revisa los campos',str(e) or 'Año inicial inválido'); return
-  default_name=f'Base_Financiera_{ticker}.xlsx'
-  if sys.platform=='win32':
-   folder=filedialog.askdirectory(parent=self,title='Selecciona la carpeta para guardar el Excel',mustexist=True)
-   if not folder: return
-   name_out=simpledialog.askstring('Nombre del Excel','Nombre del archivo:',initialvalue=default_name,parent=self)
-   if not name_out: return
-   name_out=name_out.strip()
-   if not name_out.lower().endswith('.xlsx'): name_out+='.xlsx'
-   if not re.fullmatch(r'[A-Za-z0-9 _.-]+\.xlsx',name_out,re.I) or name_out.startswith('.'):
-    messagebox.showerror('Nombre no válido','Usa letras, números, espacios, guion y extensión .xlsx.',parent=self); return
-   dest=str(Path(folder)/name_out)
-   try:
-    check_output_directory(folder)
-   except (OSError,ValueError) as e:
-    messagebox.showerror('No se puede guardar','Windows no permite escribir en la carpeta seleccionada:\n'+folder+'\n\n'+str(e)+'\n\nSelecciona otra carpeta autorizada o consulta a soporte de TI.',parent=self); return
-   if Path(dest).exists() and not messagebox.askyesno('Actualizar Excel','El archivo ya existe. ¿Actualizarlo conservando los controles del histórico?\n'+dest,parent=self): return
-  else:
-   dest=filedialog.asksaveasfilename(parent=self,defaultextension='.xlsx',initialfile=default_name,filetypes=[('Excel','*.xlsx')])
-   if not dest: return
-  self.button.config(state='disabled'); self.status.set('Procesando información. Espera…')
+  folder=self.output_folder.get().strip().strip('"')
+  if not folder:
+   self.status.set('Escribe la ruta completa de la carpeta de destino.'); return
+  update_existing=self.update_existing.get()
+  self.button.config(state='disabled'); self.running=True; self.started=time.monotonic()
+  self.current_status='Comprobando carpeta de destino…'; self.status.set(self.current_status)
   def work():
    try:
+    target_dir=check_output_directory(Path(folder).expanduser())
+    dest=target_dir/f'Base_Financiera_{ticker}.xlsx'
+    if not update_existing and dest.exists():
+     stamp=datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+     dest=target_dir/f'Base_Financiera_{ticker}_{stamp}.xlsx'
+    self.events.put(('progress','Carpeta autorizada. Conectando con la fuente oficial…'))
     if market.startswith('Estados'):
-     notes=[]; company,_,raw=sec_fetch(ticker,contact,since,currency,notes,lambda msg:self.after(0,lambda m=msg:self.status.set(m)))
+     notes=[]; company,_,raw=sec_fetch(ticker,contact,since,currency,notes,lambda msg:self.events.put(('progress',msg)))
     elif paths:
      company=name; raw,notes=bmv_import(paths)
      ids={r['Entidad'].upper() for r in raw if r['Entidad']}
      if ids and all(re.fullmatch('[A-Z0-9._-]{1,20}',i) for i in ids) and ids!={ticker}: raise ValueError('Los reportes manuales no corresponden al ticker indicado: '+str(ids))
-    else: company,raw,notes=bmv_fetch(ticker,since,lambda msg:self.after(0,lambda m=msg:self.status.set(m)))
+    else: company,raw,notes=bmv_fetch(ticker,since,lambda msg:self.events.put(('progress',msg)))
+    self.events.put(('progress','Homologando datos y guardando Excel…'))
     data,issues=normalize(raw,currency,since); n=spreadsheet(dest,ticker,company,market,raw,data,notes+issues,currency,since)
-    msg=f'Excel generado: {n} registros homologados. Revisa la hoja Validaciones.\n{dest}'; self.after(0,lambda:self.finish(msg))
+    msg=f'Excel generado: {n} registros homologados. Revisa la hoja Validaciones.\n{dest}'; self.events.put(('done',msg))
    except Exception as e:
-    msg=str(e); self.after(0,lambda:self.finish('No se generó el Excel: '+msg,True))
+    self.events.put(('error','No se generó el Excel: '+str(e)))
   threading.Thread(target=work,daemon=True).start()
- def finish(self,msg,error=False):
-  self.status.set(msg); self.button.config(state='normal'); (messagebox.showerror if error else messagebox.showinfo)('Financial Data Studio',msg)
+ def poll_events(self):
+  try:
+   while True:
+    kind,msg=self.events.get_nowait()
+    self.current_status=msg
+    if kind in ('done','error'):
+     self.running=False; self.button.config(state='normal')
+     self.status.set(msg)
+  except queue.Empty: pass
+  if self.running:
+   self.status.set(f'{self.current_status} ({int(time.monotonic()-self.started)} s)')
+  self.after(150,self.poll_events)
 
 def self_test():
     # Prueba empaquetada sin red ni ventana interactiva; no simula disponibilidad SEC/BMV.
@@ -663,6 +673,26 @@ if __name__=='__main__':
             app.update_idletasks()
             app.update()
             assert app.winfo_exists()
+            with tempfile.TemporaryDirectory() as folder:
+                app.output_folder.set(folder)
+                app.ticker.set('TEST')
+                app.contact.set('test@example.com')
+                app.since.set('2026')
+                sample=rec('Ingresos',0,'Revenue','us-gaap','2026-01-01','2026-03-31','USD',1000000,'test-sintetico')
+                original=globals()['sec_fetch']
+                globals()['sec_fetch']=lambda *args,**kwargs: ('Empresa de prueba', '0', [sample])
+                try:
+                    app.run()
+                    deadline=time.monotonic()+20
+                    while app.running and time.monotonic()<deadline:
+                        app.update(); time.sleep(0.05)
+                    assert not app.running, 'La interfaz no terminó'
+                    target=Path(folder)/'Base_Financiera_TEST.xlsx'
+                    assert target.exists(), app.status.get()
+                    wb=load_workbook(target,read_only=True)
+                    wb.close()
+                finally:
+                    globals()['sec_fetch']=original
         finally:
             app.destroy()
         Path(sys.argv[idx+1]).write_text('OK: Tk UI + XLSX + SSL',encoding='utf-8')
