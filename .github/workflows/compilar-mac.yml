@@ -1,6 +1,15 @@
 name: Compilar Financial Data Studio para Mac
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'financial_data_studio.py'
+      - 'requirements.txt'
+      - 'pruebas.py'
+      - 'COMPILAR_MAC.command'
+      - 'LEEME_ALUMNOS_MAC.txt'
+      - '.github/workflows/compilar-mac.yml'
 permissions:
   contents: read
 jobs:
@@ -43,8 +52,8 @@ jobs:
       - name: Publicar archivo descargable del proceso
         uses: actions/upload-artifact@v4
         with:
-          name: FinancialDataStudio_Mac_${{ matrix.nombre }}
+          name: FinancialDataStudio_0.3.2_Mac_${{ matrix.nombre }}
           path: FinancialDataStudio_Alumnos_Mac_${{ matrix.nombre }}.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
           compression-level: 0
