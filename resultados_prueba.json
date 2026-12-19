@@ -1,0 +1,568 @@
+[
+  {
+    "mercado": "US",
+    "ticker": "NVDA",
+    "empresa": "NVIDIA CORP",
+    "moneda": "USD",
+    "registros": 110,
+    "campos_core": 7,
+    "core_faltantes": [
+      "CAPEX_PP&E"
+    ],
+    "periodo_mas_reciente": "2026-10-25",
+    "fechas_por_campo": {
+      "Ingresos": "2026-10-25",
+      "EBIT": "2026-10-25",
+      "Utilidad_Neta_Accionistas": "2026-10-25",
+      "Activos": "2026-10-25",
+      "Pasivos": "2026-10-25",
+      "Capital_Accionistas": "2026-10-25",
+      "CFO": "2026-10-25"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "MSFT",
+    "empresa": "MICROSOFT CORP",
+    "moneda": "USD",
+    "registros": 88,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "AAPL",
+    "empresa": "Apple Inc.",
+    "moneda": "USD",
+    "registros": 100,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-26",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-26",
+      "EBIT": "2026-09-26",
+      "Utilidad_Neta_Accionistas": "2026-09-26",
+      "Activos": "2026-09-26",
+      "Pasivos": "2026-09-26",
+      "Capital_Accionistas": "2026-09-26",
+      "CFO": "2026-09-26",
+      "CAPEX_PP&E": "2026-09-26"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 7,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "GOOGL",
+    "empresa": "Alphabet Inc.",
+    "moneda": "USD",
+    "registros": 79,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 10,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "AMZN",
+    "empresa": "AMAZON.COM, INC.",
+    "moneda": "USD",
+    "registros": 95,
+    "campos_core": 6,
+    "core_faltantes": [
+      "Pasivos",
+      "CAPEX_PP&E"
+    ],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 10,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "KO",
+    "empresa": "COCA COLA CO",
+    "moneda": "USD",
+    "registros": 92,
+    "campos_core": 7,
+    "core_faltantes": [
+      "Pasivos"
+    ],
+    "periodo_mas_reciente": "2026-10-02",
+    "fechas_por_campo": {
+      "Ingresos": "2026-10-02",
+      "EBIT": "2026-10-02",
+      "Utilidad_Neta_Accionistas": "2026-10-02",
+      "Activos": "2026-10-02",
+      "Capital_Accionistas": "2026-10-02",
+      "CFO": "2026-10-02",
+      "CAPEX_PP&E": "2026-10-02"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0000021344.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "WMT",
+    "empresa": "Walmart Inc.",
+    "moneda": "USD",
+    "registros": 110,
+    "campos_core": 7,
+    "core_faltantes": [
+      "Pasivos"
+    ],
+    "periodo_mas_reciente": "2026-10-31",
+    "fechas_por_campo": {
+      "Ingresos": "2026-10-31",
+      "EBIT": "2026-10-31",
+      "Utilidad_Neta_Accionistas": "2026-10-31",
+      "Activos": "2026-10-31",
+      "Capital_Accionistas": "2026-10-31",
+      "CFO": "2026-10-31",
+      "CAPEX_PP&E": "2026-10-31"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0000104169.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "COST",
+    "empresa": "COSTCO WHOLESALE CORP /NEW",
+    "moneda": "USD",
+    "registros": 83,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-11-22",
+    "fechas_por_campo": {
+      "Ingresos": "2026-11-22",
+      "EBIT": "2026-11-22",
+      "Utilidad_Neta_Accionistas": "2026-11-22",
+      "Activos": "2026-11-22",
+      "Pasivos": "2026-11-22",
+      "Capital_Accionistas": "2026-11-22",
+      "CFO": "2026-11-22",
+      "CAPEX_PP&E": "2026-11-22"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 9,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0000909832.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "PEP",
+    "empresa": "PEPSICO INC",
+    "moneda": "USD",
+    "registros": 76,
+    "campos_core": 7,
+    "core_faltantes": [
+      "CAPEX_PP&E"
+    ],
+    "periodo_mas_reciente": "2026-09-05",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-05",
+      "EBIT": "2026-09-05",
+      "Utilidad_Neta_Accionistas": "2026-09-05",
+      "Activos": "2026-09-05",
+      "Pasivos": "2026-09-05",
+      "Capital_Accionistas": "2026-09-05",
+      "CFO": "2026-06-13"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 7,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0000077476.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "US",
+    "ticker": "MCD",
+    "empresa": "MCDONALDS CORP",
+    "moneda": "USD",
+    "registros": 74,
+    "campos_core": 7,
+    "core_faltantes": [
+      "Pasivos"
+    ],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": null,
+    "trazabilidad": true,
+    "advertencias": 12,
+    "fuentes": [
+      "https://data.sec.gov/api/xbrl/companyfacts/CIK0000063908.json"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "BIMBO",
+    "empresa": "GRUPO BIMBO, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1553192_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1576474_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1597181_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "CEMEX",
+    "empresa": "CEMEX, S.A.B. DE C.V.",
+    "moneda": "USD",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1550619_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1576207_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1597617_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "AC",
+    "empresa": "ARCA CONTINENTAL, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1550577_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1576200_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1600144_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "WALMEX",
+    "empresa": "WAL - MART DE MEXICO, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1552398_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1576010_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1598127_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "AMX",
+    "empresa": "AMERICA MOVIL, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1549927_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1575696_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1596479_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "FEMSA",
+    "empresa": "FOMENTO ECONÓMICO MEXICANO, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1553818_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1577302_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1598706_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "GAP",
+    "empresa": "GRUPO AEROPORTUARIO DEL PACIFICO, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1549652_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1573962_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1596271_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "ASUR",
+    "empresa": "GRUPO AEROPORTUARIO DEL SURESTE, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1550298_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1576486_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1597194_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "GMEXICO",
+    "empresa": "GRUPO MEXICO, S.A.B. DE C.V.",
+    "moneda": "USD",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1552412_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1575689_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1596502_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  },
+  {
+    "mercado": "MX",
+    "ticker": "KOF",
+    "empresa": "COCA-COLA FEMSA, S.A.B. DE C.V.",
+    "moneda": "MXN",
+    "registros": 102,
+    "campos_core": 8,
+    "core_faltantes": [],
+    "periodo_mas_reciente": "2026-09-30",
+    "fechas_por_campo": {
+      "Ingresos": "2026-09-30",
+      "EBIT": "2026-09-30",
+      "Utilidad_Neta_Accionistas": "2026-09-30",
+      "Activos": "2026-09-30",
+      "Pasivos": "2026-09-30",
+      "Capital_Accionistas": "2026-09-30",
+      "CFO": "2026-09-30",
+      "CAPEX_PP&E": "2026-09-30"
+    },
+    "descuadre_balance_pct": 0.0,
+    "trazabilidad": true,
+    "advertencias": 8,
+    "fuentes": [
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1552783_2026-01_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1577001_2026-02_1.zip",
+      "https://www.bmv.com.mx/docs-pub/ifrsxbrl/ifrsxbrl_1597620_2026-03_1.zip"
+    ],
+    "resultado": "Procesado"
+  }
+]

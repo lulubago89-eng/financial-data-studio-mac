@@ -1,0 +1,8 @@
+.env
+.venv*/
+.build-mac-*/
+__pycache__/
+*.py[cod]
+*.spec
+*.xlsx
+*.zip
