@@ -1,3 +1,5 @@
 openpyxl>=3.1,<4
 
 certifi>=2025.1.31
+
+lxml>=5,<7
