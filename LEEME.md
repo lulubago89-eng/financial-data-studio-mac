@@ -1,3 +1,6 @@
+# Actualización 0.3
+Consulta LEEME_V03.txt y RESULTADOS_PRUEBAS.md para la nueva versión. Los flujos GitHub incluyen Windows y Mac.
+
 # Compilar Financial Data Studio para Mac SIN tener una Mac
 
 Esta carpeta contiene el código y un workflow de GitHub Actions que creará dos aplicaciones separadas en máquinas macOS virtuales de GitHub. **No ejecutes COMPILAR_MAC.command en Windows**. La compilación se realizará en servidores Mac y desde Windows descargarás los ZIP finales. El programa instalado por los alumnos consulta las fuentes oficiales directamente; no depende de GitHub para funcionar cada trimestre.
